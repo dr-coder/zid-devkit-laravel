@@ -1,0 +1,54 @@
+<?php
+
+namespace ZidDevKit\Laravel;
+
+use ZidDevKit\Laravel\Models\ZidStore;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
+
+/**
+ * Cookie-free authentication for pages inside the Zid dashboard iframe.
+ *
+ * The iframe is a third-party context: Safari (and any browser blocking third-party cookies) drops the
+ * session cookie, so a session/CSRF-based form POST fails with 419. Instead the page carries a short-lived,
+ * encrypted context token (APP_KEY) bound to the store AND its current embedded UUID — so an uninstall or
+ * reinstall (new UUID) invalidates it. Routes authenticated by this token must not also accept the session,
+ * which is what makes excluding them from CSRF safe.
+ */
+class EmbeddedContext
+{
+    public static function issue(ZidStore $store, string $language): string
+    {
+        return Crypt::encryptString(json_encode([
+            'sid' => $store->id,
+            'emb' => hash('sha256', (string) $store->embedded_token),
+            'lang' => $language,
+            'exp' => now()->addMinutes((int) config('zid.embedded_context_ttl', 480))->getTimestamp(),
+        ]));
+    }
+
+    /** @return array{0: ZidStore, 1: string}|null [store, language] */
+    public static function resolve(?string $token): ?array
+    {
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        try {
+            $data = json_decode(Crypt::decryptString($token), true, 4, JSON_THROW_ON_ERROR);
+        } catch (DecryptException|\JsonException) {
+            return null;
+        }
+
+        if (! is_array($data) || ($data['exp'] ?? 0) < time()) {
+            return null;
+        }
+
+        $store = ZidStore::active()->find($data['sid'] ?? 0);
+        if (! $store || ! $store->embedded_token || ! hash_equals((string) ($data['emb'] ?? ''), hash('sha256', $store->embedded_token))) {
+            return null;
+        }
+
+        return [$store, in_array($data['lang'] ?? null, ['ar', 'en'], true) ? $data['lang'] : ($store->language ?: 'ar')];
+    }
+}
