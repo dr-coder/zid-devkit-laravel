@@ -193,6 +193,32 @@ class ZidPackageTest extends TestCase
         $this->assertSame('warning', $store->fresh()->subscription_status);
     }
 
+    public function test_pdpl_uninstall_wipes_tokens_and_purge_deletes_after_retention(): void
+    {
+        $store = $this->makeStore(44);
+        $purged = [];
+        \ZidDevKit\Laravel\Facades\Zid::on('store.purge', function ($e) use (&$purged) { $purged[] = $e->store->store_id; });
+        $this->postJson('/zid/webhooks/app', ['event_name' => 'app.market.application.uninstall', 'store_id' => 44],
+            [config('zid.app_events_header') => 'app-secret'])->assertOk();
+        $store->refresh();
+        $this->assertSame('uninstalled', $store->status);
+        $this->assertNull($store->authorization_token);
+        $this->assertNull($store->refresh_token);
+
+        $this->artisan('zid:purge')->assertSuccessful();
+        $this->assertNotNull(ZidStore::where('store_id', 44)->first()); // still inside the retention period
+        $store->forceFill(['uninstalled_at' => now()->subDays(31)])->save();
+        $this->artisan('zid:purge')->assertSuccessful();
+        $this->assertNull(ZidStore::where('store_id', 44)->first());
+        $this->assertSame([44], $purged);
+    }
+
+    public function test_zatca_qr_matches_the_reference_example(): void
+    {
+        $this->assertSame('AQxCb2JzIFJlY29yZHMCDzMxMDEyMjM5MzUwMDAwMwMUMjAyMi0wNC0yNVQxNTozMDowMFoEBzEwMDAuMDAFBjE1MC4wMA==',
+            \ZidDevKit\Laravel\Zatca::qr('Bobs Records', '310122393500003', '1000', '150', '2022-04-25T15:30:00Z'));
+    }
+
     public function test_second_uninstall_after_reinstall_is_not_dropped_as_duplicate(): void
     {
         Bus::fake([ProcessWebhookEvent::class]);

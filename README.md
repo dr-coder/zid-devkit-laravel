@@ -26,12 +26,15 @@ Zid::on('app.market.subscription.warning', fn (ZidEvent $e) => /* show a renewal
 | Webhooks: header secret / per-store Basic Auth, dedupe, queued, retried | `/zid/webhooks/app`, `/zid/webhooks/store/v1/{event}` |
 | Embedded page + CSP + iframe context token (Safari-safe) | `/zid/embedded`, `Zid::embeddedStore($request)` |
 | Daily token refresh | `zid:refresh-tokens` (scheduled automatically) |
+| PDPL: tokens dropped at uninstall, data deleted `ZID_RETENTION_DAYS` (30) days later | `zid:purge` (scheduled) + `Zid::on('store.purge', …)` for your own tables |
 | Develop offline / check like the reviewers | `php artisan zid:local`, `php artisan zid:ready` |
 
 Run a queue worker (`php artisan queue:work`): webhooks are processed there.
 Customise with `vendor:publish --tag=zid-config|zid-views|zid-lang|zid-migrations`. Set `ZID_ROUTES=false` to register the routes yourself.
 
 A fresh Laravel 13 app with this package scores **Zid Ready 100/100** and passes 12 feature tests.
+
+**ZATCA QR:** `\ZidDevKit\Laravel\Zatca::qr($seller, $vatNumber, $total, $vat)` builds the Base64 TLV for simplified tax invoices. `zdk zatca decode <b64>` validates any QR.
 
 ### بالعربي
 `composer require` ثم `php artisan zid:install`، وتطبيق Laravel الموجود عندك صار تطبيق زد:

@@ -94,6 +94,11 @@ class ProcessWebhookEvent implements ShouldQueue
             'status' => 'uninstalled',
             'uninstalled_at' => now(),
             'embedded_token' => null,
+            // PDPL: Zid revoked the tokens — keep no credentials we can't use
+            'authorization_token' => null,
+            'manager_token' => null,
+            'refresh_token' => null,
+            'expires_at' => null,
         ])->save();
     }
 

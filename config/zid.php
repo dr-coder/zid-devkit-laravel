@@ -63,6 +63,9 @@ return [
     // Handled webhook events are deleted after this many days (model:prune, scheduled daily with the refresh).
     'keep_events_days' => (int) env('ZID_KEEP_EVENTS_DAYS', 30),
 
+    // PDPL: days after an uninstall before the store's data is deleted (zid:purge, scheduled daily). A reinstall before then keeps it.
+    'retention_days' => (int) env('ZID_RETENTION_DAYS', 30),
+
     // Required since 17 Jul 2026: a visible, working in-app support channel (chat, form or ticket link).
     'support_url' => env('ZID_SUPPORT_URL'),
 ];

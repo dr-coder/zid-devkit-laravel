@@ -39,6 +39,7 @@ class ZidServiceProvider extends ServiceProvider
                 Console\RefreshTokensCommand::class,
                 Console\LocalCommand::class,
                 Console\ReadyCommand::class,
+                Console\PurgeCommand::class,
             ]);
         }
 
@@ -46,6 +47,7 @@ class ZidServiceProvider extends ServiceProvider
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
                 $schedule->command('zid:refresh-tokens')->dailyAt('03:15')->withoutOverlapping();
                 $schedule->command('model:prune', ['--model' => [Models\ZidWebhookEvent::class]])->dailyAt('03:45');
+                $schedule->command('zid:purge')->dailyAt('04:05');
             });
         }
     }

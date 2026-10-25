@@ -11,6 +11,7 @@
         /* Close to Zid dashboard look (zidmui): neutral surfaces, 8px radius, purple primary. */
         :root { --primary:#7b4dff; --bg:#f7f7f9; --card:#fff; --text:#1f1d2b; --muted:#6b6880; --warn:#fff4e5; --warn-text:#8a5300; --danger:#fdecec; --danger-text:#9b1c1c; }
         * { box-sizing: border-box; }
+        a { display:inline-block; min-height:24px; padding:4px 0; }
         body { margin:0; font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; background:var(--bg); color:var(--text); }
         .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
         .card { background:var(--card); border-radius:8px; padding:20px; box-shadow:0 1px 2px rgba(0,0,0,.06); margin-block-end:16px; }
