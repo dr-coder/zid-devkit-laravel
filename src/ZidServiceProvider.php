@@ -45,6 +45,7 @@ class ZidServiceProvider extends ServiceProvider
         if (config('zid.schedule_refresh', true)) {
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
                 $schedule->command('zid:refresh-tokens')->dailyAt('03:15')->withoutOverlapping();
+                $schedule->command('model:prune', ['--model' => [Models\ZidWebhookEvent::class]])->dailyAt('03:45');
             });
         }
     }

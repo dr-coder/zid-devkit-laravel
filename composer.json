@@ -2,7 +2,7 @@
     "name": "zid-devkit/laravel",
     "description": "Add a Zid (zid.sa) App Market integration to an existing Laravel app: OAuth install, encrypted per-store tokens, rate-limited API client, authenticated idempotent webhooks, embedded page with CSP, Laravel events. Unofficial (Zid DevKit).",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "keywords": ["zid", "zid.sa", "laravel", "ecommerce", "saudi", "oauth", "webhooks"],
     "require": {
         "php": "^8.2",
