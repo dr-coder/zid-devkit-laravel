@@ -122,6 +122,7 @@ class ZidClient
             // pause every call for this store (queue workers included), not only the one being retried
             $pause = min(60, (int) ($response->header('Retry-After') ?: 5));
             Cache::put("zid:api:{$this->store->store_id}:paused_until", time() + $pause, $pause + 5);
+            app(Zid::class)->recordError('rate_limit', $this->store->store_id, 429, "{$method} {$path}", "429, retry after {$pause}s");
         }
         if ($response->status() === 429 && ! $retried) {
             $wait = (int) ($response->header('Retry-After') ?: 5);
@@ -146,6 +147,7 @@ class ZidClient
 
         if ($response->failed()) {
             $e = ZidApiException::fromResponse($response, $method, $path);
+            app(Zid::class)->recordError('api', $this->store->store_id, $response->status(), "{$method} {$path}", $e->getMessage(), $e);
             if ($e->isSessionInvalid() && $retried) {
                 // Still invalid after a successful refresh → the merchant uninstalled the app.
                 $this->store->forceFill(['status' => 'uninstalled', 'uninstalled_at' => now()])->save();

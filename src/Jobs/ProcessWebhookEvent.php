@@ -42,7 +42,8 @@ class ProcessWebhookEvent implements ShouldQueue
             // Handlers may have marked the row 'ignored' — don't overwrite that with 'processed'.
             $row->forceFill(['status' => $row->status === 'ignored' ? 'ignored' : 'processed', 'processed_at' => now(), 'error' => null])->save();
         } catch (Throwable $e) {
-            $row->forceFill(['status' => 'failed', 'error' => $e->getMessage()])->save();
+            $row->forceFill(['status' => 'failed', 'error' => \ZidDevKit\Laravel\Zid::scrub($e->getMessage())])->save();
+            app(\ZidDevKit\Laravel\Zid::class)->recordError('webhook', $row->store_id, $e instanceof ZidApiException ? $e->status : null, $row->event, null, $e);
             throw $e;
         }
     }

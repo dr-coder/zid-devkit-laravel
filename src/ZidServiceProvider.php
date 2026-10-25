@@ -40,13 +40,15 @@ class ZidServiceProvider extends ServiceProvider
                 Console\LocalCommand::class,
                 Console\ReadyCommand::class,
                 Console\PurgeCommand::class,
+                Console\ExportCommand::class,
+                Console\RotateWebhooksCommand::class,
             ]);
         }
 
         if (config('zid.schedule_refresh', true)) {
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
                 $schedule->command('zid:refresh-tokens')->dailyAt('03:15')->withoutOverlapping();
-                $schedule->command('model:prune', ['--model' => [Models\ZidWebhookEvent::class]])->dailyAt('03:45');
+                $schedule->command('model:prune', ['--model' => [Models\ZidWebhookEvent::class, Models\ZidError::class]])->dailyAt('03:45');
                 $schedule->command('zid:purge')->dailyAt('04:05');
             });
         }

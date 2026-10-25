@@ -26,4 +26,15 @@ return [
         'no_store' => 'Could not identify the store.',
         'unknown_store' => 'Store not found or the app is not installed.',
     ],
+    'export' => 'Download your store data (JSON)',
+    'admin' => [
+        'title' => 'App owner console', 'unofficial' => 'Unofficial tool from Zid DevKit · not made by Zid', 'login' => 'Sign in',
+        'token' => 'Admin token (ZID_ADMIN_TOKEN)', 'bad' => 'Wrong token.', 'slow' => 'Too many attempts. Wait a minute.', 'logout' => 'Sign out',
+        'stores' => 'Installed stores', 'active' => 'Active', 'uninstalled' => 'Uninstalled', 'pending' => 'Webhooks pending',
+        'failed' => 'Webhooks failed', 'errors24' => 'Errors, last 24 h', 'store_id' => 'Store ID', 'name' => 'Name', 'status' => 'Status',
+        'subscription' => 'Subscription', 'installed' => 'Installed', 'removed' => 'Uninstalled', 'backlog' => 'Webhook backlog',
+        'event' => 'Event', 'error' => 'Error', 'received' => 'Received', 'recent' => 'Recent errors', 'kind' => 'Kind',
+        'endpoint' => 'Endpoint', 'message' => 'Message', 'at' => 'Time', 'none' => 'Nothing here', 'next' => 'Next', 'prev' => 'Previous',
+        'last_refresh' => 'Last token refresh failure', 'other' => 'العربية',
+    ],
 ];

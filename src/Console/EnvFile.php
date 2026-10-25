@@ -55,6 +55,18 @@ class EnvFile
         return array_keys($missing);
     }
 
+    /** Append commented-out lines (e.g. "# KEY=") unless KEY already appears, set or commented. Returns whether it wrote. */
+    public function addCommented(string $key, string $comment): bool
+    {
+        $text = $this->exists() ? (string) file_get_contents($this->path) : '';
+        if (preg_match('/^\s*#?\s*'.preg_quote($key, '/').'=/m', $text)) {
+            return false;
+        }
+        file_put_contents($this->path, rtrim($text, "\n")."\n# {$comment}\n# {$key}=\n");
+
+        return true;
+    }
+
     /** @param string[] $keys */
     public function remove(array $keys): void
     {

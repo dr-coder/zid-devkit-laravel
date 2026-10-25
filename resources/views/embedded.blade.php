@@ -47,6 +47,13 @@
         @endif
     </section>
 
+    {{-- PDPL data portability: the merchant downloads what the app holds about the store (a new tab: downloads can be blocked inside the iframe). --}}
+    @isset($ctx)
+        <section class="card">
+            <a href="{{ route('zid.embedded.export', ['_ctx' => $ctx]) }}" target="_blank" rel="noopener noreferrer">{{ __('zid::zid.export') }}</a>
+        </section>
+    @endisset
+
     {{-- Your app UI goes here. For a React UI use @zidsa/zidmui to match the Zid dashboard.
          Forms: <input type="hidden" name="_ctx" value="{{ $ctx ?? '' }}">
          fetch(): headers: {'X-Zid-Context': document.querySelector('meta[name=zid-context]').content} --}}

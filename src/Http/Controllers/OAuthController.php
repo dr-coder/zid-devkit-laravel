@@ -56,6 +56,7 @@ class OAuthController extends Controller
             $language = $this->fetchLanguage($tokens);
         } catch (ZidApiException $e) {
             Log::warning('Zid OAuth failed', ['status' => $e->status, 'code' => $e->zidCode, 'request_id' => $e->requestId]);
+            app(\ZidDevKit\Laravel\Zid::class)->recordError('install', null, $e->status, 'oauth/callback', null, $e);
 
             return redirect()->route('zid.install.failed');
         }
@@ -63,8 +64,10 @@ class OAuthController extends Controller
         $storeId = (int) data_get($storeData, 'id');
         abort_if($storeId === 0, 502, __('zid::zid.errors.no_store'));
 
-        $store = DB::transaction(function () use ($storeId, $storeData, $language, $tokens) {
+        [$store, $replaceWebhooks] = DB::transaction(function () use ($storeId, $storeData, $language, $tokens) {
             $store = ZidStore::firstOrNew(['store_id' => $storeId]);
+            // APP_KEY changed since the last install? Old ciphertexts can't be read (nor re-saved): drop them.
+            $store->clearUnreadableSecrets();
             $wasActive = $store->exists && $store->isActive();
             $store->fill([
                 'store_uuid' => data_get($storeData, 'uuid'),
@@ -83,15 +86,21 @@ class OAuthController extends Controller
                     $store->subscription_status = null;
                 }
             }
-            if (! $store->webhook_username) {
+            // Fresh webhook credentials when there are none or they can no longer be read. Zid still holds the old
+            // ones for an existing store, so its webhooks are then replaced, not just topped up.
+            $replace = false;
+            if (! $store->webhook_username || (string) $store->webhook_password === '') {
+                $replace = (bool) $store->webhook_username;
                 $store->webhook_username = 'zid_'.$storeId;
                 $store->webhook_password = Str::random(48);
+                $store->webhook_password_previous = null;
+                $store->webhook_password_previous_until = null;
             }
 
-            return app(ZidOAuth::class)->saveTokens($store, $tokens);
+            return [app(ZidOAuth::class)->saveTokens($store, $tokens), $replace];
         });
 
-        RegisterStoreWebhooks::dispatch($store->id)->afterCommit();
+        RegisterStoreWebhooks::dispatch($store->id, $replaceWebhooks)->afterCommit();
         ZidEvent::fire('install', 'app.installed', $store, $storeData);
 
         if (config('zid.embedded')) {
@@ -100,6 +109,7 @@ class OAuthController extends Controller
             } catch (ZidApiException $e) {
                 // Usually the embedded_apps_tokens_write scope is missing from the app's scopes.
                 Log::warning('Zid embedded token registration failed', ['store_id' => $store->store_id, 'status' => $e->status, 'code' => $e->zidCode, 'request_id' => $e->requestId]);
+                app(\ZidDevKit\Laravel\Zid::class)->recordError('install', $store->store_id, $e->status, 'POST /managers/embedded-apps-token', null, $e);
 
                 return redirect()->route('zid.install.failed');
             }

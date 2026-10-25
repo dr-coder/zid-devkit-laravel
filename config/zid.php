@@ -11,6 +11,8 @@
 return [
     'client_id' => env('ZID_CLIENT_ID'),
     'client_secret' => env('ZID_CLIENT_SECRET'),
+    // Zero-downtime rotation: while set, a token request Zid refuses as an unknown client is retried once with this secret.
+    'client_secret_previous' => env('ZID_CLIENT_SECRET_PREVIOUS'),
     'app_id' => env('ZID_APP_ID'),          // numeric app id from the dashboard URL (used for embedded redirect + webhook original_id)
 
     // Must match the Callback URL registered in the dashboard EXACTLY (scheme, host, path, trailing slash).
@@ -26,6 +28,14 @@ return [
     // Shared secret you also put as a custom header in Partner Dashboard → app → Webhooks (App Market events).
     'app_events_header' => env('ZID_APP_EVENTS_HEADER', 'X-Zid-App-Secret'),
     'app_events_secret' => env('ZID_APP_EVENTS_SECRET'),
+    // While you change the header secret in the Partner Dashboard, the previous value is accepted too. Remove it afterwards.
+    'app_events_secret_previous' => env('ZID_APP_EVENTS_SECRET_PREVIOUS'),
+
+    // `php artisan zid:rotate-webhooks`: hours the previous per-store webhook password keeps working after a rotation.
+    'webhook_rotation_grace_hours' => (float) env('ZID_WEBHOOK_ROTATION_GRACE_HOURS', 24),
+
+    // Owner-only /zid/health (JSON) and /zid/admin (console). Both answer 404 while this is empty. Use a long random value.
+    'admin_token' => env('ZID_ADMIN_TOKEN'),
 
     // Store webhooks this app subscribes to after install. Keep it to what your features actually use.
     // Each event is registered to its own URL: /zid/webhooks/store/v1/{event} (Zid sends no event header).
@@ -62,6 +72,9 @@ return [
 
     // Handled webhook events are deleted after this many days (model:prune, scheduled daily with the refresh).
     'keep_events_days' => (int) env('ZID_KEEP_EVENTS_DAYS', 30),
+
+    // Recorded failures (zid_errors: API errors, 429s, refresh, webhook handlers…) are deleted after this many days.
+    'keep_errors_days' => (int) env('ZID_KEEP_ERRORS_DAYS', 30),
 
     // PDPL: days after an uninstall before the store's data is deleted (zid:purge, scheduled daily). A reinstall before then keeps it.
     'retention_days' => (int) env('ZID_RETENTION_DAYS', 30),

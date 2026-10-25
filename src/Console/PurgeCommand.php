@@ -4,6 +4,7 @@ namespace ZidDevKit\Laravel\Console;
 
 use Illuminate\Console\Command;
 use ZidDevKit\Laravel\Events\ZidEvent;
+use ZidDevKit\Laravel\Models\ZidError;
 use ZidDevKit\Laravel\Models\ZidStore;
 use ZidDevKit\Laravel\Models\ZidWebhookEvent;
 
@@ -27,9 +28,15 @@ class PurgeCommand extends Command
             if ($this->option('dry-run')) {
                 continue;
             }
-            ZidEvent::fire('maintenance', 'store.purge', $store, ['store_id' => $store->store_id]);
-            ZidWebhookEvent::where('store_id', $store->store_id)->delete();
-            $store->delete();
+            try {
+                ZidEvent::fire('maintenance', 'store.purge', $store, ['store_id' => $store->store_id]);
+                ZidWebhookEvent::where('store_id', $store->store_id)->delete();
+                ZidError::where('store_id', $store->store_id)->delete();
+                $store->delete();
+            } catch (\Throwable $e) {
+                report($e);
+                app(\ZidDevKit\Laravel\Zid::class)->recordError('purge', $store->store_id, null, null, null, $e);
+            }
         }
         $this->components->info("{$stores->count()} store(s) past the {$days}-day retention period".($this->option('dry-run') ? ' (dry run)' : ' purged'));
 

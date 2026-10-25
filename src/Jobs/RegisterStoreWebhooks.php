@@ -20,7 +20,8 @@ class RegisterStoreWebhooks implements ShouldQueue
 
     public int $tries = 5;
 
-    public function __construct(public int $zidStoreId) {}
+    /** @param  bool  $replace  our existing webhooks carry stale credentials: delete them (by original_id) and create them again */
+    public function __construct(public int $zidStoreId, public bool $replace = false) {}
 
     public function backoff(): array
     {
@@ -37,6 +38,17 @@ class RegisterStoreWebhooks implements ShouldQueue
         // NOTE: route() in a queue worker builds the URL from APP_URL — it must be your public https domain.
         $existing = $store->zid()->get('/managers/webhooks');
         $items = $existing['data'] ?? $existing['webhooks'] ?? (array_is_list($existing) ? $existing : []);
+
+        if ($this->replace && $items) {
+            $prefix = route('zid.webhooks.store').'/';
+            $foreign = array_filter($items, fn ($w) => ! str_starts_with((string) ($w['target_url'] ?? ''), $prefix));
+            if ($foreign) {
+                \Illuminate\Support\Facades\Log::warning('Zid: webhooks not registered by this package share original_id — not replacing them', ['store_id' => $store->store_id]);
+            } else {
+                $store->zid()->delete('/managers/webhooks', ['original_id' => (string) config('zid.app_id')]);
+                $items = [];
+            }
+        }
 
         $have = collect($items)
             ->filter(fn ($w) => ($w['active'] ?? true))

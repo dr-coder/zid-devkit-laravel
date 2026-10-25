@@ -6,6 +6,7 @@ use ZidDevKit\Laravel\Models\ZidStore;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * OAuth 2.0 Authorization Code flow against oauth.zid.sa.
@@ -61,8 +62,9 @@ class ZidOAuth
                     'client_secret' => config('zid.client_secret'),
                     'redirect_uri' => config('zid.redirect_uri'),
                 ]);
-            } catch (ZidApiException $e) {
-                if ($e->status === 400) {          // Zid returns 400 for a bad/expired refresh token
+            } catch (\Throwable $e) {
+                app(Zid::class)->recordError('refresh', $store->store_id, $e instanceof ZidApiException ? $e->status : 0, 'POST /oauth/token', null, $e);
+                if ($e instanceof ZidApiException && $e->status === 400) {          // Zid returns 400 for a bad/expired refresh token
                     $store->forceFill(['status' => 'reauthorize'])->save();
 
                     return false;
@@ -89,13 +91,27 @@ class ZidOAuth
         return $store;
     }
 
+    /**
+     * POST /oauth/token. During a client secret rotation (ZID_CLIENT_SECRET_PREVIOUS) a request Zid refuses as an unknown client
+     * is sent once more with the previous secret — client authentication fails before the grant is used, so no refresh token is burnt.
+     */
     private function tokenRequest(array $form): array
     {
-        $response = Http::asForm()            // form-encoded body, never query string
+        $send = fn (array $f) => Http::asForm()            // form-encoded body, never query string
             ->acceptJson()
             ->timeout(20)
             ->retry(2, 500, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException, throw: false)
-            ->post(rtrim(config('zid.oauth_url'), '/').'/oauth/token', $form);
+            ->post(rtrim(config('zid.oauth_url'), '/').'/oauth/token', $f);
+
+        $response = $send($form);
+        $previous = (string) config('zid.client_secret_previous');
+        $badClient = $response->status() === 401 || data_get($response->json(), 'error') === 'invalid_client';
+        if ($badClient && $previous !== '' && $previous !== ($form['client_secret'] ?? null)) {
+            $response = $send(['client_secret' => $previous] + $form);
+            if ($response->successful()) {
+                Log::warning('Zid accepted ZID_CLIENT_SECRET_PREVIOUS, not ZID_CLIENT_SECRET: finish the secret rotation in the Partner Dashboard');
+            }
+        }
 
         $json = $response->json() ?? [];
         if ($response->failed() || ! isset($json['authorization'], $json['access_token'])) {

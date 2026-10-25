@@ -29,11 +29,14 @@ class InstallCommand extends Command
             'ZID_SUPPORT_URL' => '',
         ], 'Zid (partner.zid.sa → My Apps → your app)');
         $this->components->info($added ? '.env: added '.implode(', ', $added) : '.env: Zid keys already there');
+        $adminHint = 'Owner console /zid/admin and /zid/health (both 404 while empty). Use a long random value: openssl rand -hex 32';
+        $env->addCommented('ZID_ADMIN_TOKEN', $adminHint);
 
         $example = new EnvFile(base_path('.env.example'));
         if ($example->exists()) {
             $example->addMissing(array_fill_keys(['ZID_CLIENT_ID', 'ZID_CLIENT_SECRET', 'ZID_APP_ID', 'ZID_EMBEDDED',
                 'ZID_APP_EVENTS_HEADER', 'ZID_APP_EVENTS_SECRET', 'ZID_STORE_WEBHOOKS', 'ZID_SUPPORT_URL'], ''), 'Zid');
+            $example->addCommented('ZID_ADMIN_TOKEN', $adminHint);
         }
 
         if (! $this->option('no-migrate')) {
