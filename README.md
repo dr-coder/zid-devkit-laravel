@@ -94,7 +94,7 @@ The default embedded page links to `GET /zid/embedded/api/export`, authenticated
 2. Change the header in the Partner Dashboard.
 3. Remove the previous value.
 
-**Store webhook passwords** (one random password per store): run `php artisan zid:rotate-webhooks` (`--store=ID` to limit it, `--dry-run` to preview).
+**Store webhook passwords** (one random password per store): run `php artisan zid:rotate-webhooks` (`--store=ID` to limit it, `--dry-run` to preview), or from your machine `zdk webhooks rotate [--app-url https://your-app]`, which calls the owner route `POST /zid/admin/rotate-webhooks` (header `Authorization: Bearer <ZID_ADMIN_TOKEN>`; never the console session).
 1. Every installed store gets a new password. The old one keeps working for `ZID_WEBHOOK_ROTATION_GRACE_HOURS` (24).
 2. The store's webhooks are re-registered: `DELETE /managers/webhooks?original_id=<app id>` then one `POST` per event, because Zid documents no update call.
 

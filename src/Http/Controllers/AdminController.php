@@ -41,6 +41,25 @@ class AdminController extends Controller
         return response()->json($zid->health(), 200, ['Cache-Control' => 'no-store']);
     }
 
+    /** POST /zid/admin/rotate-webhooks — `zdk webhooks rotate`. Header token only (never the console session). */
+    public function rotateWebhooks(Request $request, Zid $zid): JsonResponse
+    {
+        $token = $this->token();
+        $auth = (string) $request->header('Authorization', '');
+        $given = (string) ($request->header('X-Zid-Admin-Token') ?: (str_starts_with(strtolower($auth), 'bearer ') ? trim(substr($auth, 7)) : ''));
+        if ($given === '' || ! hash_equals($token, $given)) {
+            return response()->json(['message' => 'unauthorized'], 401, ['Cache-Control' => 'no-store', 'WWW-Authenticate' => 'Bearer']);
+        }
+        $ids = $request->json('store_ids');
+        if ($ids !== null && (! is_array($ids) || $ids === [])) {
+            return response()->json(['message' => 'store_ids must be a non-empty list (leave it out to rotate every store)'], 422);
+        }
+        $grace = $request->json('grace_hours');
+
+        return response()->json($zid->rotateWebhookCredentials($ids === null ? null : array_map('intval', $ids),
+            is_numeric($grace) ? (float) $grace : null), 200, ['Cache-Control' => 'no-store']);
+    }
+
     public function show(Request $request, Zid $zid): Response
     {
         $token = $this->token();

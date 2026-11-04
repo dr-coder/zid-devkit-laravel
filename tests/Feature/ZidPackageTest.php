@@ -428,6 +428,21 @@ class ZidPackageTest extends TestCase
         $this->assertSame([401, 200], [$send('pw-36', 4), $send($new, 5)]);
     }
 
+    public function test_rotate_route_header_token_only(): void
+    {
+        config(['zid.admin_token' => null]);
+        $this->postJson('/zid/admin/rotate-webhooks')->assertNotFound();
+        config(['zid.admin_token' => 'admin-token-0123456789', 'zid.store_webhooks' => ['order.create']]);
+        $this->postJson('/zid/admin/rotate-webhooks')->assertUnauthorized();
+        $this->postJson('/zid/admin/rotate-webhooks', [], ['Authorization' => 'Bearer nope'])->assertUnauthorized();
+        $this->postJson('/zid/admin/rotate-webhooks', ['store_ids' => []], ['Authorization' => 'Bearer admin-token-0123456789'])->assertStatus(422);
+        $this->makeStore(38);
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(['*' => Http::response(['data' => []])]);
+        $r = $this->postJson('/zid/admin/rotate-webhooks', ['grace_hours' => 2], ['Authorization' => 'Bearer admin-token-0123456789'])->assertOk();
+        $this->assertSame([38], $r->json('rotated'));
+    }
+
     public function test_rotate_webhooks_skips_foreign_hooks_and_rolls_back_on_failure(): void
     {
         config(['zid.store_webhooks' => ['order.create', 'order.status.update']]);
