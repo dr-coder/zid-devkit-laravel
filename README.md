@@ -37,7 +37,7 @@ Run a queue worker (`php artisan queue:work`): webhooks are processed there.
 `zid:install` also writes a commented `# ZID_ADMIN_TOKEN=` line: set it (`openssl rand -hex 32`) to turn on `/zid/health` and `/zid/admin`.
 Customise with `vendor:publish --tag=zid-config|zid-views|zid-lang|zid-migrations`. Set `ZID_ROUTES=false` to register the routes yourself.
 
-A fresh Laravel 13 app with this package scores **Zid Ready 100/100**. Its 21 feature tests pass on SQLite, PostgreSQL 16 and MariaDB 10.11. The migrations use only the schema builder, with no SQLite-only SQL.
+A fresh Laravel 13 app with this package scores **Zid Ready 100/100**. Its 28 feature tests pass on SQLite, PostgreSQL 16 and MariaDB 10.11. The migrations use only the schema builder, with no SQLite-only SQL.
 
 ## Monitoring and error tracking
 The package records its failures in `zid_errors`:
