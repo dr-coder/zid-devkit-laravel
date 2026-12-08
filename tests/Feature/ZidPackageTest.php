@@ -146,6 +146,23 @@ class ZidPackageTest extends TestCase
         Bus::assertDispatchedTimes(ProcessWebhookEvent::class, 1);
     }
 
+    public function test_addon_events_are_not_dropped_as_duplicates(): void
+    {
+        Bus::fake([ProcessWebhookEvent::class]);
+        $headers = [config('zid.app_events_header') => 'app-secret'];
+        $ev = fn (string $event, string $purchase, string $payment, string $end) => ['event_name' => "app.market.addon.$event", 'store_id' => 77,
+            'addon_purchase_id' => $purchase, 'addon_id' => 'a', 'type' => 'monthly', 'status' => 'active', 'period_end' => $end,
+            'payment' => ['purchase_id' => $payment, 'kind' => 'initial']];
+
+        $this->postJson('/zid/webhooks/app', $ev('purchased', 'p1', 'x1', '2026-12-01'), $headers)->assertJson(['message' => 'ok']);
+        $this->postJson('/zid/webhooks/app', $ev('purchased', 'p2', 'x2', '2026-12-01'), $headers)->assertJson(['message' => 'ok']);        // another add-on
+        $this->postJson('/zid/webhooks/app', $ev('purchased', 'p2', 'x2', '2026-12-01'), $headers)->assertJson(['message' => 'duplicate']); // Zid's retry
+        $this->postJson('/zid/webhooks/app', $ev('renewed', 'p2', 'x3', '2027-01-01'), $headers)->assertJson(['message' => 'ok']);
+        $this->postJson('/zid/webhooks/app', $ev('renewed', 'p2', 'x4', '2027-02-01'), $headers)->assertJson(['message' => 'ok']);          // next month
+
+        $this->assertSame(4, ZidWebhookEvent::count());
+    }
+
     public function test_uninstall_event_deactivates_store(): void
     {
         $store = $this->makeStore(88);

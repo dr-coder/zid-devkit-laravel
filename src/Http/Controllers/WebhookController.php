@@ -52,8 +52,15 @@ class WebhookController extends Controller
             : '';
         // Usage-based payment events carry no dates or event_name: hash the raw body plus today's date, so a retry
         // (minutes apart) is a duplicate but next month's identical-looking payment is not. Key stays 64 chars.
+        // Add-on events carry none of the subscription fields: key them by purchase, payment and lifecycle stamps, or every
+        // add-on bought by a store after the first would look like a duplicate (only for add-on events: other keys unchanged).
+        $pay = is_array($p['payment'] ?? null) ? $p['payment'] : [];
+        $addon = str_starts_with($event, 'app.market.addon.')
+            ? [$p['addon_purchase_id'] ?? null, $pay['purchase_id'] ?? null, $p['period_end'] ?? null, $p['cancelled_at'] ?? null,
+                $p['expired_at'] ?? null, $p['refunded_at'] ?? null, $p['next_attempt_at'] ?? null]
+            : [];
         $key = hash('sha256', implode('|', array_map(self::keyPart(...), [$event, $storeId, $p['start_date'] ?? null, $p['end_date'] ?? null,
-            $p['payment_date'] ?? null, $p['plan_id'] ?? null, $generation]))
+            $p['payment_date'] ?? null, $p['plan_id'] ?? null, $generation, ...$addon]))
             .(is_string($p['event_name'] ?? null) && $p['event_name'] !== '' ? '' : '|'.now()->format('Y-m-d').'|'.$request->getContent()));
 
         return $this->accept('app', $event, $storeId, $p, $key);
