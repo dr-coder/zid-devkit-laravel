@@ -205,6 +205,10 @@ class ZidPackageTest extends TestCase
         $this->withHeaders($auth)->postJson('/zid/webhooks/store/v1/order.create', $body)->assertJson(['message' => 'duplicate']);
         $this->postJson('/zid/webhooks/app', ['event_name' => 'app.market.subscription.warning', 'store_id' => 55],
             [config('zid.app_events_header') => 'app-secret'])->assertOk();
+        // the same second, another change: not a repeat
+        $this->withHeaders($auth)->postJson('/zid/webhooks/store/v1/order.status.update', $body + ['order_status' => ['code' => 'ready']])->assertJsonMissing(['message' => 'duplicate']);
+        $this->withHeaders($auth)->postJson('/zid/webhooks/store/v1/order.status.update', $body + ['order_status' => ['code' => 'cancelled']])->assertJsonMissing(['message' => 'duplicate']);
+        $seen = array_values(array_filter($seen, fn ($s) => $s !== ['*', 'order.status.update']));
 
         $this->assertSame([['*', 'order.create'], ['order.create', 55, 7, true], ['*', 'app.market.subscription.warning']], $seen);
         $this->assertSame('warning', $store->fresh()->subscription_status);

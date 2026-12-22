@@ -89,7 +89,8 @@ class WebhookController extends Controller
         }
         $data = is_array($p['data'] ?? null) ? $p['data'] : [];
         $resourceId = $p['id'] ?? $data['id'] ?? '';
-        $version = $p['updated_at'] ?? $data['updated_at'] ?? hash('sha256', $request->getContent());
+        // the body itself, not updated_at: that has whole seconds, so "ready" and "cancelled" in one second would look like a repeat
+        $version = hash('sha256', $request->getContent());
         $key = hash('sha256', implode('|', array_map(self::keyPart(...), [$store->store_id, $event, $resourceId, $version])));
 
         return $this->accept('store', $event, $store->store_id, $p, $key);
